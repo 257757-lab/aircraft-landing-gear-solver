@@ -164,13 +164,39 @@ if st.button("SOLVE", type="primary"):
         # Equilibrium verification
         check = A @ reactions - b
 
-        st.subheader("Equilibrium Verification")
+       st.subheader("Reaction Forces | ردود الأفعال")
 
-        st.write(
-            f"Vertical force balance: "
-            f"{np.sum(reactions):.2f} N"
+        reaction_data = []
+
+        for i, reaction in enumerate(reactions):
+            percentage = reaction / weight * 100
+
+            if reaction < -0.001:
+                status = "Negative / احتمال فقدان التلامس"
+            elif abs(reaction) <= 0.001:
+                status = "Zero Load / حمل صفري"
+            else:
+                status = "Compression / ضغط"
+
+            reaction_data.append({
+                "Support": f"Wheel {i+1}",
+                "X (m)": positions[i, 0],
+                "Y (m)": positions[i, 1],
+                "Reaction (N)": round(float(reaction), 2),
+                "Load (%)": round(float(percentage), 2),
+                "Status": status
+            })
+
+        st.dataframe(
+            reaction_data,
+            use_container_width=True,
+            hide_index=True
         )
 
+        st.metric(
+            "Total Calculated Reactions",
+            f"{np.sum(reactions):,.2f} N"
+        )
         st.write(
             f"X moment residual: {check[1]:.6f} N.m"
         )
