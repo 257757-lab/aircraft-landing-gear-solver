@@ -179,6 +179,146 @@ if st.button("SOLVE", type="primary"):
             f"Y moment residual: {check[2]:.6f} N.m"
         )
 
+       # ENGINEERING INTERPRETATION
+        st.header("5. Engineering Interpretation")
+        st.subheader("Static Equilibrium Analysis")
+
+        st.markdown("**English:**")
+        st.write(
+            "The aircraft is in static equilibrium when the "
+            "sum of all vertical forces and the moments about "
+            "the reference axes are balanced."
+        )
+
+        st.markdown("**العربية:**")
+        st.write(
+            "تكون الطائرة في حالة اتزان استاتيكي عندما يكون "
+            "مجموع القوى الرأسية ومجموع العزوم حول محاور "
+            "المرجع متزنًا."
+        )
+
+        st.latex(r"\sum R_i = W")
+        st.latex(r"\sum x_i R_i = W x_G")
+        st.latex(r"\sum y_i R_i = W y_G")
+
+        st.divider()
+
+        st.subheader("Load Distribution | توزيع الأحمال")
+
+        for i, reaction in enumerate(reactions):
+            percentage = (reaction / weight) * 100
+
+            st.write(
+                f"Wheel {i+1}: carries "
+                f"{percentage:.2f}% of total weight."
+            )
+
+            st.caption(
+                f"العجلة {i+1}: تتحمل "
+                f"{percentage:.2f}% من الوزن الكلي."
+            )
+
+            if reaction < -0.001:
+                st.warning(
+                    f"Wheel {i+1} has a negative reaction. "
+                    "The assumed upward-only contact model "
+                    "may not be physically feasible."
+                )
+                st.warning(
+                    f"العجلة {i+1} لها رد فعل سالب؛ "
+                    "وهذا قد يعني أن نموذج التلامس المفترض "
+                    "غير قابل للتحقق فيزيائيًا."
+                )
+
+            elif abs(reaction) <= 0.001:
+                st.info(
+                    f"Wheel {i+1} carries approximately zero load."
+                )
+                st.info(
+                    f"العجلة {i+1} لا تحمل حملًا يُذكر."
+                )
+
+            else:
+                st.write(
+                    "Engineering meaning: This support "
+                    "contributes to balancing the aircraft "
+                    "according to its position."
+                )
+                st.caption(
+                    "المعنى الهندسي: تساهم نقطة الارتكاز "
+                    "في اتزان الطائرة حسب موقعها الهندسي."
+                )
+
+        st.divider()
+
+        st.subheader("Moment Equilibrium | اتزان العزوم")
+
+        st.write(
+            "The support reactions must balance the moments "
+            "produced by the aircraft weight about the "
+            "reference axes."
+        )
+        st.caption(
+            "يجب أن توازن ردود أفعال نقاط الارتكاز "
+            "العزوم الناتجة عن وزن الطائرة حول محاور المرجع."
+        )
+
+        st.write(f"X moment residual: {check[1]:.6f} N.m")
+        st.write(f"Y moment residual: {check[2]:.6f} N.m")
+
+        if np.allclose(check, 0, atol=1e-6):
+            st.success("Equilibrium conditions are satisfied.")
+            st.success("تحققت شروط الاتزان الاستاتيكي.")
+        else:
+            st.warning("There is a numerical equilibrium error.")
+            st.warning("يوجد فرق عددي في تحقق شروط الاتزان.")
+
+        st.divider()
+
+        st.subheader("Static Determinacy | التحديد الاستاتيكي")
+
+        st.write(
+            f"Unknown reactions: {wheel_count}"
+        )
+        st.write(
+            f"Independent equilibrium equations: {matrix_rank}"
+        )
+
+        st.latex(
+            r"\text{Degree of indeterminacy}="
+            r"\text{Unknowns}-\text{Rank}"
+        )
+
+        if wheel_count == matrix_rank:
+            st.success(
+                "The system is statically determinate "
+                "for this support geometry."
+            )
+            st.success(
+                "النظام محدد استاتيكيًا وفق هندسة "
+                "نقاط الارتكاز المستخدمة."
+            )
+
+        else:
+            st.warning(
+                "The system has more unknown reactions "
+                "than independent equilibrium equations."
+            )
+            st.caption(
+                "النظام يحتوي على مجاهيل أكثر من "
+                "معادلات الاتزان المستقلة."
+            )
+
+        st.info(
+            "Engineering note: A four-support system in "
+            "this vertical-reaction model generally requires "
+            "additional compatibility and stiffness information."
+        )
+        st.caption(
+            "ملاحظة هندسية: نظام الأربع نقاط يحتاج عادةً "
+            "إلى معلومات إضافية عن التشوه والتوافق والصلابة "
+            "لتحديد ردود الأفعال."
+        )
         # FREE BODY DIAGRAM
         st.header("4. Free Body Diagram")
 
