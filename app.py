@@ -371,101 +371,147 @@ if st.button("SOLVE", type="primary"):
 
         st.divider()
 
+       # ==========================================
+        # 5. PROFESSIONAL FREE BODY DIAGRAM
         # ==========================================
-        # 5. FREE BODY DIAGRAM
-        # ==========================================
+        st.header("5. Professional Free Body Diagram")
 
-        st.header("5. Free Body Diagram (FBD)")
-        st.caption(
-            "مخطط الجسم الحر: الوزن للأسفل وردود الأفعال للأعلى."
+        fig2, ax2 = plt.subplots(figsize=(10, 7))
+
+        # Calculate drawing scale
+        span = max(
+            np.ptp(positions[:, 0]),
+            np.ptp(positions[:, 1]),
+            1.0
         )
 
-        fig2, ax2 = plt.subplots(figsize=(11, 6))
+        # Draw landing gear structure
+        center = np.mean(positions, axis=0)
+        angles = np.arctan2(
+            positions[:, 1] - center[1],
+            positions[:, 0] - center[0]
+        )
+        order = np.argsort(angles)
+        ordered = positions[order]
 
-        # Runway reference line
-        xmin = min(np.min(positions[:, 0]), xg) - 1
-        xmax = max(np.max(positions[:, 0]), xg) + 1
+        closed = np.vstack([ordered, ordered[0]])
 
         ax2.plot(
-            [xmin, xmax], [0, 0],
-            color="black", linewidth=2,
-            label="Ground Reference"
+            closed[:, 0], closed[:, 1],
+            linestyle="--",
+            color="gray",
+            linewidth=2,
+            label="Landing Gear Structure"
         )
 
-        # Group reactions at the same longitudinal position
-        x_stations = np.unique(np.round(positions[:, 0], 6))
-        scale = 1.2 / weight
+        # Draw wheels and reaction forces
+        ax2.scatter(
+            positions[:, 0],
+            positions[:, 1],
+            marker="^",
+            s=220,
+            color="black",
+            label="Landing Gear Supports",
+            zorder=5
+        )
 
-        for station in x_stations:
-            indices = np.where(
-                np.isclose(positions[:, 0], station)
-            )[0]
+        for i in range(wheel_count):
+            x = positions[i, 0]
+            y = positions[i, 1]
+            R = reactions[i]
 
-            total_reaction = np.sum(reactions[indices])
+            # Reaction arrow
+            arrow_length = 0.30 * span * abs(R) / max(abs(weight), 1)
 
-            names = " + ".join(
-                [f"R{i+1}" for i in indices]
-            )
+            direction = 1 if R >= 0 else -1
 
             ax2.annotate(
                 "",
-                xy=(station, total_reaction * scale),
-                xytext=(station, 0),
+                xy=(x, y + direction * arrow_length),
+                xytext=(x, y),
                 arrowprops=dict(
-                    arrowstyle="->",
+                    arrowstyle="-|>",
                     color="blue",
                     lw=2.5
                 )
             )
 
-            ax2.scatter(
-                station, 0,
-                color="blue", s=90, zorder=3
+            ax2.text(
+                x + 0.04 * span,
+                y + direction * (arrow_length + 0.04 * span),
+                f"R{i+1} = {R:.1f} N",
+                color="blue",
+                fontsize=10,
+                fontweight="bold"
             )
 
             ax2.text(
-                station,
-                total_reaction * scale + 0.06,
-                f"{names}\n{total_reaction:.1f} N",
+                x,
+                y - 0.06 * span,
+                f"Wheel {i+1}",
                 ha="center",
-                color="blue",
                 fontsize=9
             )
 
-        # Center of gravity and aircraft weight
-        cg_height = 0.65
-
+        # Center of gravity
         ax2.scatter(
-            xg, cg_height,
-            color="red", marker="*",
-            s=250, label="Center of Gravity"
+            xg, yg,
+            color="red",
+            marker="*",
+            s=300,
+            label="Center of Gravity (CG)",
+            zorder=6
         )
 
+        # Weight force
         ax2.annotate(
             "",
-            xy=(xg, 0.02),
-            xytext=(xg, cg_height),
+            xy=(xg, yg - 0.32 * span),
+            xytext=(xg, yg),
             arrowprops=dict(
-                arrowstyle="->",
+                arrowstyle="-|>",
                 color="red",
                 lw=3
             )
         )
 
         ax2.text(
-            xg + 0.12,
-            cg_height / 2,
+            xg + 0.04 * span,
+            yg - 0.36 * span,
             f"W = {weight:.1f} N",
             color="red",
-            fontsize=11
+            fontsize=11,
+            fontweight="bold"
         )
 
-        ax2.set_xlim(xmin, xmax)
-        ax2.set_ylim(-0.3, 1.0)
-        ax2.set_xlabel("Longitudinal Position X (m)")
-        ax2.set_ylabel("Force Direction (Schematic)")
-        ax2.set_title("Aircraft Free Body Diagram")
-        ax2.grid(True, linestyle="--", alpha=0.5)
-        ax2.legend(loc="upper right")
+        # Diagram formatting
+        ax2.set_title(
+            "Aircraft Landing Gear - Free Body Diagram",
+            fontsize=14,
+            fontweight="bold",
+            pad=18
+        )
+
+        ax2.set_xlabel("X Position (m)")
+        ax2.set_ylabel("Y Position (m)")
+
+        ax2.grid(True, linestyle=":", alpha=0.6)
+        ax2.legend(loc="best")
+        ax2.set_aspect("equal", adjustable="datalim")
+
+        ax2.set_xlim(
+            positions[:, 0].min() - 0.5 * span,
+            positions[:, 0].max() + 0.5 * span
+        )
+
+        ax2.set_ylim(
+            min(positions[:, 1].min(), yg) - 0.6 * span,
+            max(positions[:, 1].max(), yg) + 0.6 * span
+        )
 
         st.pyplot(fig2)
+
+        st.caption(
+            "Note: Force arrows are schematic representations. "
+            "Their lengths are not drawn to scale."
+        )
