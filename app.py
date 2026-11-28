@@ -30,6 +30,18 @@ GOLD = "#D69B32"
 
 st.markdown(
     """
+   /* Fix success message visibility */
+[data-testid="stAlert"][kind="success"] {
+    background-color: #DCFCE7 !important;
+    border: 1px solid #86EFAC !important;
+}
+
+[data-testid="stAlert"][kind="success"] p,
+[data-testid="stAlert"][kind="success"] div,
+[data-testid="stAlert"][kind="success"] span {
+    color: #14532D !important;
+    -webkit-text-fill-color: #14532D !important;
+}
     <style>
     .stApp, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
         background: #F1F5F8 !important;
