@@ -320,42 +320,33 @@ if st.button("SOLVE", type="primary"):
             "لتحديد ردود الأفعال."
         )
 # ==========================================
-        # 4. CARTESIAN POSITION DIAGRAM
-        # ==========================================
-
+# 4. CARTESIAN POSITION DIAGRAM
         st.header("4. Cartesian Position Diagram")
-        st.caption(
-            "مخطط يوضح المواقع الهندسية لنقاط الارتكاز ومركز الثقل."
-        )
+        st.caption("مخطط المواقع الهندسية لنقاط الارتكاز ومركز الثقل")
 
         fig1, ax1 = plt.subplots(figsize=(10, 7))
 
         ax1.scatter(
             positions[:, 0], positions[:, 1],
-            color="blue", s=140,
-            label="Landing Gear"
+            color="blue", s=140, label="Landing Gear"
         )
 
         ax1.scatter(
-            xg, yg, color="red",
-            marker="*", s=300,
+            xg, yg, color="red", marker="*", s=300,
             label="Center of Gravity"
         )
 
         for i, (x, y) in enumerate(positions):
             ax1.annotate(
-                f"R{i+1} Position\n({x:.2f}, {y:.2f})",
-                (x, y),
-                xytext=(8, 12),
+                f"R{i+1} ({x:.2f}, {y:.2f})",
+                (x, y), xytext=(8, 12),
                 textcoords="offset points"
             )
 
         ax1.annotate(
             f"CG ({xg:.2f}, {yg:.2f})",
-            (xg, yg),
-            xytext=(10, -20),
-            textcoords="offset points",
-            color="red"
+            (xg, yg), xytext=(10, -20),
+            textcoords="offset points", color="red"
         )
 
         ax1.set_xlabel("X Position (m)")
@@ -368,24 +359,21 @@ if st.button("SOLVE", type="primary"):
         ax1.set_aspect("equal", adjustable="datalim")
 
         st.pyplot(fig1)
+        plt.close(fig1)
 
         st.divider()
 
-       # ==========================================
         # 5. PROFESSIONAL FREE BODY DIAGRAM
-        # ==========================================
         st.header("5. Professional Free Body Diagram")
 
         fig2, ax2 = plt.subplots(figsize=(10, 7))
 
-        # Calculate drawing scale
         span = max(
             np.ptp(positions[:, 0]),
             np.ptp(positions[:, 1]),
             1.0
         )
 
-        # Draw landing gear structure
         center = np.mean(positions, axis=0)
         angles = np.arctan2(
             positions[:, 1] - center[1],
@@ -393,108 +381,90 @@ if st.button("SOLVE", type="primary"):
         )
         order = np.argsort(angles)
         ordered = positions[order]
-
         closed = np.vstack([ordered, ordered[0]])
 
         ax2.plot(
             closed[:, 0], closed[:, 1],
-            linestyle="--",
-            color="gray",
-            linewidth=2,
-            label="Landing Gear Structure"
+            linestyle="--", color="gray",
+            linewidth=2, label="Landing Gear Structure"
         )
 
-        # Draw wheels and reaction forces
         ax2.scatter(
-            positions[:, 0],
-            positions[:, 1],
-            marker="^",
-            s=220,
-            color="black",
-            label="Landing Gear Supports",
-            zorder=5
+            positions[:, 0], positions[:, 1],
+            marker="^", s=220, color="black",
+            label="Landing Gear Supports", zorder=5
         )
 
         for i in range(wheel_count):
-            x = positions[i, 0]
-            y = positions[i, 1]
-            R = reactions[i]
-
-            # Reaction arrow
-            arrow_length = 0.30 * span * abs(R) / max(abs(weight), 1)
-
-            direction = 1 if R >= 0 else -1
-
-            ax2.annotate(
-                "",
-                xy=(x, y + direction * arrow_length),
-                xytext=(x, y),
-                arrowprops=dict(
-                    arrowstyle="-|>",
-                    color="blue",
-                    lw=2.5
-                )
-            )
-
+            x, y = positions[i]
             ax2.text(
-                x + 0.04 * span,
-                y + direction * (arrow_length + 0.04 * span),
-                f"R{i+1} = {R:.1f} N",
-                color="blue",
-                fontsize=10,
-                fontweight="bold"
-            )
-
-            ax2.text(
-                x,
-                y - 0.06 * span,
+                x, y - 0.06 * span,
                 f"Wheel {i+1}",
-                ha="center",
-                fontsize=9
+                ha="center", fontsize=9
             )
 
-        # Center of gravity
+            if matrix_rank == 3 and wheel_count == 3:
+                R = reactions[i]
+                arrow_length = 0.30 * span * abs(R) / max(abs(weight), 1)
+                direction = 1 if R >= 0 else -1
+
+                ax2.annotate(
+                    "",
+                    xy=(x, y + direction * arrow_length),
+                    xytext=(x, y),
+                    arrowprops=dict(
+                        arrowstyle="-|>", color="blue", lw=2.5
+                    )
+                )
+
+                ax2.text(
+                    x + 0.04 * span,
+                    y + direction * (arrow_length + 0.04 * span),
+                    f"R{i+1} = {R:.1f} N",
+                    color="blue", fontsize=10,
+                    fontweight="bold"
+                )
+            else:
+                ax2.annotate(
+                    "",
+                    xy=(x, y + 0.20 * span),
+                    xytext=(x, y),
+                    arrowprops=dict(
+                        arrowstyle="-|>", color="blue", lw=2.5
+                    )
+                )
+                ax2.text(
+                    x + 0.04 * span, y + 0.22 * span,
+                    f"R{i+1} (unknown)",
+                    color="blue", fontsize=9
+                )
+
         ax2.scatter(
-            xg, yg,
-            color="red",
-            marker="*",
-            s=300,
-            label="Center of Gravity (CG)",
-            zorder=6
+            xg, yg, color="red", marker="*",
+            s=300, label="Center of Gravity (CG)", zorder=6
         )
 
-        # Weight force
         ax2.annotate(
             "",
             xy=(xg, yg - 0.32 * span),
             xytext=(xg, yg),
             arrowprops=dict(
-                arrowstyle="-|>",
-                color="red",
-                lw=3
+                arrowstyle="-|>", color="red", lw=3
             )
         )
 
         ax2.text(
-            xg + 0.04 * span,
-            yg - 0.36 * span,
+            xg + 0.04 * span, yg - 0.36 * span,
             f"W = {weight:.1f} N",
-            color="red",
-            fontsize=11,
-            fontweight="bold"
+            color="red", fontsize=11, fontweight="bold"
         )
 
-        # Diagram formatting
         ax2.set_title(
             "Aircraft Landing Gear - Free Body Diagram",
-            fontsize=14,
-            fontweight="bold",
-            pad=18
+            fontsize=14, fontweight="bold", pad=18
         )
-
         ax2.set_xlabel("X Position (m)")
         ax2.set_ylabel("Y Position (m)")
-
         ax2.grid(True, linestyle=":", alpha=0.6)
         ax2.legend(loc="best")
         ax2.set_aspect("equal", adjustable="datalim")
@@ -503,15 +473,15 @@ if st.button("SOLVE", type="primary"):
             positions[:, 0].min() - 0.5 * span,
             positions[:, 0].max() + 0.5 * span
         )
-
         ax2.set_ylim(
             min(positions[:, 1].min(), yg) - 0.6 * span,
             max(positions[:, 1].max(), yg) + 0.6 * span
         )
 
         st.pyplot(fig2)
+        plt.close(fig2)
 
         st.caption(
-            "Note: Force arrows are schematic representations. "
-            "Their lengths are not drawn to scale."
+            "Force arrows are schematic and are not drawn to scale. "
+            "For indeterminate systems, reaction magnitudes are unknown."
         )
