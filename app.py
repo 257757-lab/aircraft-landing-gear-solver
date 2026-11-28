@@ -218,7 +218,7 @@ def plot_side_fbd(weight, a, b, xg):
 
     # Reactions
 
-```python
+
     # Reactions
     arrow_specs = [
         (0.0, "R_N", -0.02),
