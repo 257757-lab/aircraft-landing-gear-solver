@@ -170,20 +170,12 @@ def draw_plan_view(support_positions, xg, yg, weight, reactions=None):
 
 
 def draw_side_view(weight, a, b, xg):
-    """
-    Side-view free-body diagram for C5-3.
+    fig, ax = plt.subplots(figsize=(12, 6))
 
-    Nose gear at x=0
-    Main gear at x=a
-    Tail gear at x=b
-    """
+    ground_y = 0.35
+    body_y = 2.0
 
-    fig, ax = plt.subplots(figsize=(10, 4.8))
-
-    aircraft_y = 1.5
-    ground_y = 0.25
-
-    # Ground
+    # Ground line
     ax.plot(
         [-1, b + 1],
         [ground_y, ground_y],
@@ -191,44 +183,75 @@ def draw_side_view(weight, a, b, xg):
         linewidth=2
     )
 
-    # Simplified aircraft body
+    # Aircraft body
     ax.plot(
-        [0, b],
-        [aircraft_y, aircraft_y],
+        [-0.5, b + 0.5],
+        [body_y, body_y],
         color="#24577a",
-        linewidth=5,
+        linewidth=7,
         solid_capstyle="round"
     )
 
-    # Nose, main, and tail wheels
-    wheel_positions = [
-        (0, "Nose wheel"),
-        (a, "Main wheels\n(combined)"),
-        (b, "Tail wheel")
-    ]
+    # Aircraft nose and tail
+    ax.plot(
+        [-0.5, 0],
+        [body_y, body_y + 0.2],
+        color="#24577a",
+        linewidth=3
+    )
 
-    for x, label in wheel_positions:
-        wheel = Circle(
-            (x, ground_y + 0.12),
-            0.12,
-            fill=False,
-            linewidth=2
-        )
-        ax.add_patch(wheel)
-        ax.text(
-            x,
-            ground_y - 0.22,
-            label,
-            ha="center",
-            va="top",
-            fontsize=9
-        )
+    ax.plot(
+        [b, b + 0.5],
+        [body_y, body_y + 0.15],
+        color="#24577a",
+        linewidth=3
+    )
 
-    # Weight
+    # Nose wheel
+    nose = Circle(
+        (0, ground_y + 0.13),
+        0.13,
+        fill=False,
+        linewidth=2.5,
+        color="black"
+    )
+    ax.add_patch(nose)
+
+    # Two main wheels: shown as overlapping in side view
+    main1 = Circle(
+        (a, ground_y + 0.13),
+        0.13,
+        fill=False,
+        linewidth=2.5,
+        color="#24577a"
+    )
+    main2 = Circle(
+        (a, ground_y + 0.13),
+        0.09,
+        fill=False,
+        linewidth=1.5,
+        linestyle="--",
+        color="#24577a"
+    )
+
+    ax.add_patch(main1)
+    ax.add_patch(main2)
+
+    # Additional tail wheel
+    tail = Circle(
+        (b, ground_y + 0.13),
+        0.13,
+        fill=False,
+        linewidth=2.5,
+        color="black"
+    )
+    ax.add_patch(tail)
+
+    # Weight at center of gravity
     ax.annotate(
         "",
-        xy=(xg, aircraft_y - 0.05),
-        xytext=(xg, aircraft_y + 1.15),
+        xy=(xg, body_y - 0.05),
+        xytext=(xg, body_y + 1.15),
         arrowprops=dict(
             arrowstyle="->",
             color="red",
@@ -237,79 +260,137 @@ def draw_side_view(weight, a, b, xg):
     )
 
     ax.text(
-        xg + 0.12,
-        aircraft_y + 0.85,
+        xg + 0.15,
+        body_y + 0.85,
         "W",
         color="red",
-        fontsize=13,
+        fontsize=14,
         fontweight="bold"
     )
 
-    # Reaction arrows
-    for x, label in [
+    ax.text(
+        xg + 0.15,
+        body_y + 0.35,
+        "G (Center of Gravity)",
+        color="red",
+        fontsize=9
+    )
+
+    # Vertical support reactions
+    reaction_positions = [
         (0, "R_N"),
-        (a, "R_M"),
+        (a, "R_M = R_M1 + R_M2"),
         (b, "R_T")
-    ]:
+    ]
+
+    for x, label in reaction_positions:
         ax.annotate(
             "",
-            xy=(x, aircraft_y - 0.08),
+            xy=(x, body_y - 0.1),
             xytext=(x, ground_y + 0.3),
             arrowprops=dict(
                 arrowstyle="->",
                 color="green",
-                linewidth=2
+                linewidth=2.5
             )
         )
 
         ax.text(
-            x + 0.12,
-            0.95,
+            x + 0.15,
+            1.0,
             label,
             color="green",
-            fontsize=11,
+            fontsize=10,
             fontweight="bold"
         )
 
-    # Dimensions
+    # Wheel labels
+    ax.text(
+        0,
+        ground_y - 0.25,
+        "Nose wheel",
+        ha="center",
+        fontsize=9
+    )
+
+    ax.text(
+        a,
+        ground_y - 0.25,
+        "Two main wheels\n(overlap in side view)",
+        ha="center",
+        fontsize=9
+    )
+
+    ax.text(
+        b,
+        ground_y - 0.25,
+        "Additional tail wheel",
+        ha="center",
+        fontsize=9
+    )
+
+    # Distance dimensions
     ax.annotate(
         "",
-        xy=(a, -0.35),
-        xytext=(0, -0.35),
-        arrowprops=dict(arrowstyle="<->")
+        xy=(a, -0.45),
+        xytext=(0, -0.45),
+        arrowprops=dict(arrowstyle="<->", color="black")
     )
 
     ax.text(
         a / 2,
-        -0.55,
+        -0.65,
         "a",
-        ha="center"
+        ha="center",
+        fontsize=11
     )
 
     ax.annotate(
         "",
-        xy=(b, -0.85),
-        xytext=(0, -0.85),
-        arrowprops=dict(arrowstyle="<->")
+        xy=(b, -0.9),
+        xytext=(0, -0.9),
+        arrowprops=dict(arrowstyle="<->", color="black")
     )
 
     ax.text(
         b / 2,
-        -1.05,
+        -1.1,
         "b",
-        ha="center"
+        ha="center",
+        fontsize=11
     )
 
-    ax.set_title("Free-Body Diagram - Side View")
+    # CG dimension
+    ax.annotate(
+        "",
+        xy=(xg, -1.35),
+        xytext=(0, -1.35),
+        arrowprops=dict(arrowstyle="<->", color="red")
+    )
+
+    ax.text(
+        xg / 2,
+        -1.55,
+        "x_G",
+        ha="center",
+        color="red",
+        fontsize=11
+    )
+
+    ax.set_title(
+        "Aircraft Free-Body Diagram - Side View (2D)",
+        fontsize=14,
+        fontweight="bold"
+    )
+
     ax.set_xlabel("Longitudinal position (m)")
     ax.set_yticks([])
     ax.set_xlim(-1, b + 1)
-    ax.set_ylim(-1.3, 3.1)
-    ax.grid(axis="x", alpha=0.25)
+    ax.set_ylim(-1.8, 3.6)
+    ax.grid(axis="x", linestyle="--", alpha=0.3)
 
     fig.tight_layout()
     return fig
-
 
 # ---------------------- HEADER ---------------------------
 
