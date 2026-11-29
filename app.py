@@ -1,12 +1,13 @@
-import io
+import streamlit as st
 import numpy as np
 import pandas as pd
-import streamlit as st
 import matplotlib.pyplot as plt
 from matplotlib.patches import Circle, Polygon
+import io
 
 # ============================================================
-# AIRCRAFT LANDING GEAR SOLVER | ENGINEERING STATICS
+# AIRCRAFT LANDING GEAR SOLVER
+# Integrated Engineering Statics Application
 # Textbook Problem C5-3
 # ============================================================
 
@@ -14,262 +15,265 @@ st.set_page_config(
     page_title="Aircraft Landing Gear Solver",
     page_icon="✈️",
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="expanded"
 )
 
 # ============================================================
-# 1. THEME
+# 1. COLORS AND THEME
 # ============================================================
 
 NAVY = "#142B40"
 BLUE = "#2878A5"
 STEEL = "#52758B"
 LIGHT = "#F1F5F8"
-WHITE = "#FFFFFF"
-DARK = "#1E293B"
 GREEN = "#16845B"
 RED = "#C43D3D"
 GOLD = "#D69B32"
 
-
 st.markdown("""
 <style>
-.stApp, [data-testid="stAppViewContainer"],
-[data-testid="stMain"] {
-    background: #F1F5F8 !important;
-    color: #1E293B !important;
+.stApp {
+    background-color: #F1F5F8;
+    color: #1E293B;
 }
-
 .block-container {
-    padding-top: 1.4rem;
-    padding-bottom: 2.5rem;
     max-width: 1450px;
+    padding-top: 1.5rem;
 }
-
-h1, h2, h3, h4, p, li, label {
-    color: #1E293B;
-}
-
-[data-testid="stMarkdownContainer"] {
-    color: #1E293B;
-}
-
-[data-testid="stWidgetLabel"] p {
-    color: #142B40 !important;
-    font-weight: 650 !important;
-}
-
 [data-testid="stSidebar"] {
-    background: #142B40 !important;
+    background-color: #142B40;
 }
-
 [data-testid="stSidebar"] * {
-    color: #FFFFFF !important;
+    color: white !important;
 }
-
-div[data-baseweb="input"] {
-    background: #FFFFFF !important;
-    border: 1px solid #B8C7D2 !important;
-    border-radius: 8px !important;
-}
-
-div[data-baseweb="input"] input {
-    background: #FFFFFF !important;
-    color: #142B40 !important;
-    -webkit-text-fill-color: #142B40 !important;
-    caret-color: #142B40 !important;
-}
-
-div[data-baseweb="select"] > div {
-    background: #FFFFFF !important;
-    border: 1px solid #B8C7D2 !important;
-}
-
-div[data-baseweb="select"] * {
-    color: #142B40 !important;
-}
-
-[data-testid="stNumberInput"] button {
-    color: #142B40 !important;
-    background: #E8EEF3 !important;
-}
-
-.stButton > button,
-.stDownloadButton > button,
-[data-testid="stFormSubmitButton"] > button {
-    background: #142B40 !important;
-    color: #FFFFFF !important;
-    -webkit-text-fill-color: #FFFFFF !important;
-    border: 1px solid #142B40 !important;
-    border-radius: 9px !important;
-    font-weight: 700 !important;
-    min-height: 43px;
-}
-
-.stButton > button *,
-.stDownloadButton > button * {
-    color: #FFFFFF !important;
-    -webkit-text-fill-color: #FFFFFF !important;
-}
-
-.stButton > button:hover,
-.stDownloadButton > button:hover {
-    background: #2878A5 !important;
-    border-color: #2878A5 !important;
-}
-
-button[data-baseweb="tab"] {
-    color: #142B40 !important;
-    font-weight: 700 !important;
-}
-
-button[data-baseweb="tab"][aria-selected="true"] {
-    color: #2878A5 !important;
-    border-bottom-color: #2878A5 !important;
-}
-
-[data-testid="stMetric"] {
-    background: #FFFFFF !important;
-    border: 1px solid #D8E1E8 !important;
-    border-radius: 12px !important;
-    padding: 13px !important;
-}
-
-[data-testid="stMetricLabel"],
-[data-testid="stMetricValue"] {
-    color: #142B40 !important;
-}
-
 .hero {
-    background: linear-gradient(115deg, #142B40, #245B7A);
+    background: linear-gradient(115deg,#142B40,#2878A5);
     padding: 28px;
-    border-radius: 16px;
+    border-radius: 15px;
     margin-bottom: 20px;
 }
-
 .hero h1 {
-    color: #FFFFFF !important;
-    margin: 0 0 8px 0;
+    color: white !important;
 }
-
 .hero p {
     color: #E6F0F6 !important;
-    margin: 0;
 }
-
 .info-card {
-    background: #FFFFFF;
-    border: 1px solid #D8E1E8;
+    background: white;
     border-left: 5px solid #2878A5;
     padding: 15px;
     border-radius: 9px;
-    margin: 9px 0;
-    color: #1E293B;
+    margin: 10px 0;
 }
-
-.footer {
-    text-align: center;
-    color: #64748B;
-    padding: 18px;
-    border-top: 1px solid #D8E1E8;
-    margin-top: 28px;
+div[data-testid="stMetric"] {
+    background: white;
+    padding: 12px;
+    border-radius: 10px;
+    border: 1px solid #D8E1E8;
+}
+.stButton button, .stDownloadButton button {
+    background: #142B40;
+    color: white;
+    border-radius: 8px;
 }
 </style>
 """, unsafe_allow_html=True)
 
 
 # ============================================================
-# 2. GENERAL FUNCTIONS
+# 2. SHARED DATA
+# All pages use the SAME values.
 # ============================================================
 
-def figure_png(fig):
-    buffer = io.BytesIO()
+DEFAULTS = {
+    "weight": 10000.0,
+    "support_count": 3,
+    "a": 4.0,
+    "b": 8.0,
+    "track": 4.0,
+    "xg": 3.0,
+    "yg": 0.0
+}
 
-    fig.savefig(
-        buffer,
-        format="png",
-        dpi=220,
-        bbox_inches="tight",
-        facecolor="white",
-    )
-
-    buffer.seek(0)
-    data = buffer.getvalue()
-    plt.close(fig)
-
-    return data
-
-
-def csv_bytes(df):
-    return df.to_csv(index=False).encode("utf-8-sig")
-
-
-def show_info(title, message):
-    st.markdown(
-        f"""
-        <div class="info-card">
-            <b>{title}</b><br>{message}
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
+for key, value in DEFAULTS.items():
+    if key not in st.session_state:
+        st.session_state[key] = value
 
 
 # ============================================================
-# 3. PLAN-VIEW EQUILIBRIUM SOLVER
+# 3. SHARED INPUT PANEL
+# This is the only place where shared inputs are edited.
+# Every page automatically uses the updated values.
+# ============================================================
+
+st.markdown("""
+<div class="hero">
+<h1>✈️ Aircraft Landing Gear Solver</h1>
+<p>
+ENGINEERING STATICS PROJECT<br>
+Integrated Calculations | Equilibrium | Reaction Forces |
+Free Body Diagrams | Static Determinacy
+</p>
+</div>
+""", unsafe_allow_html=True)
+
+with st.expander("⚙️ GLOBAL AIRCRAFT SETTINGS — EDIT HERE", expanded=True):
+
+    st.info(
+        "These are the main aircraft settings. "
+        "Any change here is automatically reflected in all application tabs."
+    )
+
+    c1, c2, c3 = st.columns(3)
+
+    with c1:
+        st.number_input(
+            "Aircraft Weight W (N)",
+            min_value=0.01,
+            step=500.0,
+            key="weight"
+        )
+
+    with c2:
+        st.selectbox(
+            "Number of Supports",
+            [3, 4],
+            key="support_count"
+        )
+
+    with c3:
+        st.number_input(
+            "Nose-to-CG Distance xG (m)",
+            min_value=0.0,
+            step=0.5,
+            key="xg"
+        )
+
+    c4, c5, c6 = st.columns(3)
+
+    with c4:
+        st.number_input(
+            "Nose-to-Main Gear Distance a (m)",
+            min_value=0.01,
+            step=0.5,
+            key="a"
+        )
+
+    with c5:
+        st.number_input(
+            "Nose-to-Tail Distance b (m)",
+            min_value=0.02,
+            step=0.5,
+            key="b"
+        )
+
+    with c6:
+        st.number_input(
+            "Distance Between Main Wheels (m)",
+            min_value=0.01,
+            step=0.5,
+            key="track"
+        )
+
+    st.number_input(
+        "CG Lateral Position yG (m)",
+        step=0.5,
+        key="yg"
+    )
+
+
+# Read the current shared values
+
+W = st.session_state.weight
+N = st.session_state.support_count
+a = st.session_state.a
+b = st.session_state.b
+track = st.session_state.track
+xg = st.session_state.xg
+yg = st.session_state.yg
+
+valid_geometry = (
+    b > a and
+    xg <= b and
+    track > 0
+)
+
+# ============================================================
+# 4. SUPPORT COORDINATES
+# ============================================================
+
+def get_supports():
+
+    supports = [
+        (0.0, 0.0),                 # Nose wheel
+        (a, -track / 2),            # Main wheel 1
+        (a, track / 2)              # Main wheel 2
+    ]
+
+    if N == 4:
+        supports.append((b, 0.0))   # Tail wheel
+
+    return supports
+
+
+supports = get_supports()
+
+
+# ============================================================
+# 5. EQUILIBRIUM MATRIX
+# 3D VERTICAL REACTION MODEL
 # ============================================================
 
 def equilibrium_matrix(weight, xg, yg, supports):
 
     A = np.array([
-        [1.0] * len(supports),
+        [1.0 for p in supports],
         [p[0] for p in supports],
-        [p[1] for p in supports],
+        [p[1] for p in supports]
     ], dtype=float)
 
     rhs = np.array([
         weight,
         weight * xg,
-        weight * yg,
+        weight * yg
     ], dtype=float)
 
-    rank_a = int(np.linalg.matrix_rank(A))
-    rank_aug = int(
-        np.linalg.matrix_rank(np.column_stack((A, rhs)))
-    )
-
-    return A, rhs, rank_a, rank_aug
+    return A, rhs
 
 
 def analyze_equilibrium(weight, xg, yg, supports):
 
-    A, rhs, rank_a, rank_aug = equilibrium_matrix(
+    A, rhs = equilibrium_matrix(
         weight, xg, yg, supports
     )
 
+    rank = np.linalg.matrix_rank(A)
+    rank_aug = np.linalg.matrix_rank(
+        np.column_stack((A, rhs))
+    )
+
     unknowns = len(supports)
-    degree = max(0, unknowns - rank_a)
+
+    degree = unknowns - rank
 
     result = {
         "A": A,
         "rhs": rhs,
-        "rank": rank_a,
+        "rank": rank,
         "rank_aug": rank_aug,
         "unknowns": unknowns,
         "degree": degree,
         "reactions": None,
-        "status": None,
+        "status": None
     }
 
-    if rank_a != rank_aug:
+    if rank != rank_aug:
         result["status"] = "inconsistent"
 
-    elif rank_a == unknowns:
-        try:
-            result["reactions"] = np.linalg.solve(A, rhs)
-            result["status"] = "unique"
-        except np.linalg.LinAlgError:
-            result["status"] = "inconsistent"
+    elif rank == unknowns:
+
+        result["reactions"] = np.linalg.solve(A, rhs)
+        result["status"] = "unique"
 
     else:
         result["status"] = "indeterminate"
@@ -278,10 +282,246 @@ def analyze_equilibrium(weight, xg, yg, supports):
 
 
 # ============================================================
-# 4. PLAN-VIEW DIAGRAM
+# 6. SIDE VIEW FREE BODY DIAGRAM
+# Supports change automatically between 3 and 4.
 # ============================================================
 
-def plot_plan_view(supports, xg, yg, weight, reactions=None):
+def plot_side_fbd(weight, a, b, xg, N):
+
+    fig, ax = plt.subplots(figsize=(12, 6))
+
+    ground = 0.35
+    body = 2.2
+
+    # Ground
+    ax.plot(
+        [-1, b + 1],
+        [ground, ground],
+        color="#333333",
+        linewidth=2.5
+    )
+
+    # Fuselage
+    fuselage = Polygon(
+        [
+            (-0.8, body),
+            (-0.4, body + 0.12),
+            (b * 0.55, body + 0.10),
+            (b + 0.65, body + 0.12),
+            (b + 0.8, body),
+            (b + 0.5, body - 0.12),
+            (-0.6, body - 0.12)
+        ],
+        closed=True,
+        facecolor="#DCE8EF",
+        edgecolor=NAVY,
+        linewidth=2
+    )
+
+    ax.add_patch(fuselage)
+
+    # Nose
+    ax.plot(
+        [-0.8, -1.0],
+        [body, body - 0.15],
+        color=NAVY,
+        linewidth=3
+    )
+
+    # Tail
+    ax.plot(
+        [b + 0.55, b + 0.75],
+        [body, body + 0.6],
+        color=NAVY,
+        linewidth=3
+    )
+
+    # Wing
+    wing = Polygon(
+        [
+            (a - 0.9, body),
+            (a + 1.0, body),
+            (a + 0.45, body - 0.32),
+            (a - 0.5, body - 0.32)
+        ],
+        closed=True,
+        facecolor="#A9C6D9",
+        edgecolor=STEEL,
+        linewidth=1.5
+    )
+
+    ax.add_patch(wing)
+
+    # Wheel positions in the side projection.
+    # The two main wheels are separated slightly only
+    # for visual clarity. Their real x-coordinate is a.
+
+    wheel_data = [
+        (0.0, "Nose wheel", "R_N"),
+        (a - 0.13, "Main wheel 1", "R_M1"),
+        (a + 0.13, "Main wheel 2", "R_M2")
+    ]
+
+    if N == 4:
+        wheel_data.append(
+            (b, "Tail wheel", "R_T")
+        )
+
+    # Draw wheels
+    for x, label, reaction in wheel_data:
+
+        ax.add_patch(
+            Circle(
+                (x, ground + 0.14),
+                0.14,
+                fill=False,
+                edgecolor=BLUE,
+                linewidth=2.5,
+                zorder=5
+            )
+        )
+
+    # Aircraft weight
+    weight_length = 0.8 + min(weight / 15000, 0.8)
+
+    ax.annotate(
+        "",
+        xy=(xg, body - 0.05),
+        xytext=(xg, body + weight_length),
+        arrowprops={
+            "arrowstyle": "->",
+            "color": RED,
+            "lw": 3
+        },
+        zorder=7
+    )
+
+    ax.text(
+        xg + 0.15,
+        body + weight_length,
+        f"W = {weight:,.1f} N",
+        color=RED,
+        weight="bold",
+        fontsize=10
+    )
+
+    # Center of gravity
+    ax.scatter(
+        [xg],
+        [body],
+        marker="*",
+        s=240,
+        color=GOLD,
+        edgecolors=NAVY,
+        zorder=8
+    )
+
+    ax.text(
+        xg + 0.15,
+        body + 0.15,
+        "G (Center of Gravity)",
+        color=RED,
+        fontsize=9
+    )
+
+    # Reaction arrows
+    for x, label, reaction in wheel_data:
+
+        ax.annotate(
+            "",
+            xy=(x, body - 0.28),
+            xytext=(x, ground + 0.20),
+            arrowprops={
+                "arrowstyle": "->",
+                "color": GREEN,
+                "lw": 2.5
+            },
+            zorder=6
+        )
+
+        ax.text(
+            x,
+            1.15,
+            reaction,
+            ha="center",
+            color=GREEN,
+            weight="bold",
+            fontsize=10
+        )
+
+        ax.text(
+            x,
+            0.95,
+            "Unknown",
+            ha="center",
+            color=STEEL,
+            fontsize=8
+        )
+
+    # Dimensions
+    dimension_data = [
+        (0, a, "a"),
+        (0, b, "b"),
+        (0, xg, "xG")
+    ]
+
+    for i, (start, end, label) in enumerate(dimension_data):
+
+        y = -0.25 - i * 0.35
+
+        ax.annotate(
+            "",
+            xy=(end, y),
+            xytext=(start, y),
+            arrowprops={
+                "arrowstyle": "<->",
+                "color": NAVY
+            }
+        )
+
+        ax.text(
+            end / 2 if end != 0 else 0.1,
+            y - 0.13,
+            label,
+            ha="center",
+            fontsize=9,
+            color=NAVY
+        )
+
+    title = (
+        "3-Support Aircraft — Side View"
+        if N == 3
+        else "4-Support Aircraft — Side View"
+    )
+
+    ax.set_title(
+        title,
+        fontsize=14,
+        weight="bold",
+        color=NAVY
+    )
+
+    ax.set_xlabel("Longitudinal Position (m)")
+    ax.set_yticks([])
+
+    ax.set_xlim(-1.5, b + 1.3)
+    ax.set_ylim(-1.5, 5.0)
+
+    ax.grid(axis="x", linestyle="--", alpha=0.3)
+
+    for spine in ["left", "right", "top"]:
+        ax.spines[spine].set_visible(False)
+
+    fig.tight_layout()
+
+    return fig
+
+
+# ============================================================
+# 7. TOP VIEW
+# ============================================================
+
+def plot_top_view(supports, xg, yg, weight, reactions=None):
 
     fig, ax = plt.subplots(figsize=(9, 5.5))
 
@@ -294,9 +534,7 @@ def plot_plan_view(supports, xg, yg, weight, reactions=None):
         marker="s",
         color=BLUE,
         edgecolors=NAVY,
-        linewidths=1.5,
-        label="Supports",
-        zorder=3,
+        label="Supports"
     )
 
     for i, (x, y) in enumerate(supports):
@@ -305,551 +543,267 @@ def plot_plan_view(supports, xg, yg, weight, reactions=None):
             f"Support {i+1}",
             (x, y),
             xytext=(7, 9),
-            textcoords="offset points",
-            fontsize=9,
-            color=NAVY,
+            textcoords="offset points"
         )
 
         if reactions is not None:
             ax.annotate(
-                f"R{i+1} = {reactions[i]:.1f} N",
+                f"R{i+1}={reactions[i]:.1f} N",
                 (x, y),
-                xytext=(7, -17),
+                xytext=(7, -18),
                 textcoords="offset points",
-                fontsize=8,
                 color=GREEN,
+                fontsize=8
             )
 
     ax.scatter(
         [xg], [yg],
-        color=RED,
         marker="*",
-        s=280,
-        label="Center of gravity",
-        zorder=4,
-    )
-
-    ax.annotate(
-        "CG",
-        (xg, yg),
-        xytext=(9, 9),
-        textcoords="offset points",
+        s=260,
         color=RED,
-        weight="bold",
+        label="Center of Gravity"
     )
 
     ax.set_title(
-        "Landing Gear Layout — Top View",
+        "Aircraft Landing Gear — Top View",
         color=NAVY,
-        weight="bold",
+        weight="bold"
     )
 
     ax.set_xlabel("X position (m)")
     ax.set_ylabel("Y position (m)")
-    ax.grid(True, linestyle="--", alpha=0.35)
 
-    ax.axhline(0, color="#9AA9B5", linewidth=0.7)
-    ax.axvline(0, color="#9AA9B5", linewidth=0.7)
+    ax.grid(True, linestyle="--", alpha=0.35)
+    ax.axhline(0, color="gray", linewidth=0.7)
+    ax.axvline(0, color="gray", linewidth=0.7)
 
     ax.set_aspect("equal", adjustable="datalim")
     ax.legend()
 
-    ax.text(
-        0.02, 0.02,
-        f"Aircraft weight: {weight:.2f} N",
-        transform=ax.transAxes,
-        fontsize=9,
-        bbox={
-            "facecolor": "white",
-            "edgecolor": "#D8E1E8",
-        },
-    )
-
     fig.tight_layout()
+
     return fig
 
 
 # ============================================================
-# 5. DYNAMIC SIDE-VIEW FREE-BODY DIAGRAM
+# 8. CALCULATIONS
 # ============================================================
 
-def plot_side_fbd(weight, a, b, xg, support_count=4):
+if not valid_geometry:
 
-    fig, ax = plt.subplots(figsize=(12, 6))
-
-    ground = 0.35
-    body = 2.1
-
-    # Ground
-    ax.plot(
-        [-1, b + 1],
-        [ground, ground],
-        color="#333333",
-        linewidth=2.2,
+    st.error(
+        "Invalid geometry! Make sure b > a and xG ≤ b."
     )
 
-    # Aircraft fuselage
-    fuselage_x = [
-        -0.55,
-        0,
-        b * 0.45,
-        b,
-        b + 0.5,
-    ]
+    st.stop()
 
-    fuselage_y = [
-        body,
-        body + 0.08,
-        body,
-        body,
-        body + 0.12,
-    ]
-
-    ax.plot(
-        fuselage_x,
-        fuselage_y,
-        color=NAVY,
-        linewidth=6,
-        solid_capstyle="round",
-    )
-
-    # Nose
-    ax.plot(
-        [-0.55, -0.9],
-        [body, body - 0.15],
-        color=NAVY,
-        linewidth=3,
-    )
-
-    # Tail
-    ax.plot(
-        [b + 0.35, b + 0.65],
-        [body + 0.05, body + 0.65],
-        color=NAVY,
-        linewidth=3,
-    )
-
-    # Wing
-    wing = Polygon(
-        [
-            (a - 0.85, body - 0.03),
-            (a + 1.0, body - 0.03),
-            (a + 0.48, body - 0.30),
-            (a - 0.55, body - 0.30),
-        ],
-        closed=True,
-        facecolor="#A9C6D9",
-        edgecolor=STEEL,
-        linewidth=1.5,
-        zorder=2,
-    )
-
-    ax.add_patch(wing)
-
-    # --------------------------------------------------------
-    # Support configuration
-    # --------------------------------------------------------
-
-    wheel_specs = [
-        (0.0, "Nose wheel", "R_N", -0.02),
-        (a - 0.11, "Main wheel 1", "R_M1", -0.12),
-        (a + 0.11, "Main wheel 2", "R_M2", 0.12),
-    ]
-
-    if support_count == 4:
-        wheel_specs.append(
-            (b, "Tail wheel", "R_T", 0.02)
-        )
-
-    # Draw wheels and reaction arrows
-    for x, label, reaction, offset in wheel_specs:
-
-        ax.add_patch(
-            Circle(
-                (x, ground + 0.14),
-                0.14,
-                fill=False,
-                edgecolor=BLUE,
-                linewidth=2.2,
-                zorder=4,
-            )
-        )
-
-        ax.annotate(
-            "",
-            xy=(x, body - 0.12),
-            xytext=(x, ground + 0.30),
-            arrowprops={
-                "arrowstyle": "->",
-                "color": GREEN,
-                "lw": 2.2,
-            },
-            zorder=5,
-        )
-
-        ax.text(
-            x + offset,
-            1.02,
-            reaction,
-            ha="center",
-            color=GREEN,
-            fontsize=10,
-            weight="bold",
-        )
-
-        ax.text(
-            x + offset,
-            0.83,
-            "Unknown",
-            ha="center",
-            color=STEEL,
-            fontsize=7,
-        )
-
-        ax.text(
-            x,
-            0.03,
-            label,
-            ha="center",
-            fontsize=8.5,
-        )
-
-    # Weight arrow
-    weight_length = 0.65 + min(abs(weight) / 10000.0, 1.0)
-
-    weight_start = body + 1.25
-    weight_end = weight_start - weight_length
-
-    ax.annotate(
-        "",
-        xy=(xg, weight_end),
-        xytext=(xg, weight_start),
-        arrowprops={
-            "arrowstyle": "->",
-            "color": RED,
-            "lw": 2.8,
-        },
-        zorder=6,
-    )
-
-    ax.text(
-        xg + 0.13,
-        weight_start - 0.15,
-        f"W = {weight:,.1f} N",
-        color=RED,
-        fontsize=10,
-        weight="bold",
-    )
-
-    ax.scatter(
-        [xg],
-        [body + 0.08],
-        color=GOLD,
-        marker="*",
-        s=220,
-        edgecolors="#8A5A10",
-        zorder=7,
-    )
-
-    ax.text(
-        xg + 0.13,
-        body + 0.27,
-        "G (CG)",
-        color=RED,
-        fontsize=9,
-    )
-
-    # Main wheels label
-    ax.text(
-        a,
-        -0.35,
-        "Two main wheels are separated slightly\n"
-        "for visibility in the side view",
-        ha="center",
-        fontsize=8,
-        color=STEEL,
-    )
-
-    # Dimensions
-    dimensions = [
-        (-0.48, a, "a"),
-        (-0.91, b, "b"),
-        (-1.34, xg, "x_G"),
-    ]
-
-    for y, end_x, label in dimensions:
-
-        ax.annotate(
-            "",
-            xy=(end_x, y),
-            xytext=(0, y),
-            arrowprops={
-                "arrowstyle": "<->",
-                "color": NAVY,
-            },
-        )
-
-        ax.text(
-            end_x / 2 if end_x != 0 else 0.1,
-            y - 0.15,
-            label,
-            ha="center",
-            color=NAVY,
-            fontsize=10,
-        )
-
-    # Title
-    title = (
-        "Three-Support Aircraft — Side View (2D)"
-        if support_count == 3
-        else "Four-Support Aircraft — Side View (2D)"
-    )
-
-    ax.set_title(
-        title,
-        color=NAVY,
-        weight="bold",
-        fontsize=14,
-    )
-
-    ax.set_xlabel("Longitudinal position (m)")
-    ax.set_yticks([])
-
-    ax.set_xlim(-1.2, b + 1.0)
-    ax.set_ylim(-1.75, 3.85)
-
-    ax.grid(axis="x", linestyle="--", alpha=0.3)
-
-    for spine in ["left", "right", "top"]:
-        ax.spines[spine].set_visible(False)
-
-    fig.tight_layout()
-    return fig
+result = analyze_equilibrium(
+    W, xg, yg, supports
+)
 
 
 # ============================================================
-# 6. HEADER
-# ============================================================
-
-st.markdown("""
-<div class="hero">
-    <h1>✈️ Aircraft Landing Gear Solver</h1>
-    <p>
-    ENGINEERING STATICS PROJECT<br>
-    Equilibrium Analysis | Reaction Forces |
-    Free-Body Diagrams | Static Determinacy
-    </p>
-</div>
-""", unsafe_allow_html=True)
-
-
-# ============================================================
-# 7. SIDEBAR
-# ============================================================
-
-with st.sidebar:
-
-    st.markdown("## ✈️ PROJECT MENU")
-    st.markdown("---")
-
-    st.markdown("### Aircraft Statics")
-
-    st.write(
-        "Interactive analysis of landing gear reactions "
-        "and static determinacy."
-    )
-
-    st.markdown("---")
-    st.markdown("### Features")
-
-    st.write(
-        "✓ Reaction force calculator\n\n"
-        "✓ Matrix rank analysis\n\n"
-        "✓ Static determinacy\n\n"
-        "✓ Three and four support FBDs\n\n"
-        "✓ Equilibrium verification\n\n"
-        "✓ CSV and PNG downloads\n\n"
-        "✓ Textbook problem C5–3"
-    )
-
-    st.markdown("---")
-    st.caption("Mechanical Engineering | Statics")
-
-
-# ============================================================
-# 8. TABS
+# 9. APPLICATION TABS
 # ============================================================
 
 tab1, tab2, tab3, tab4 = st.tabs([
     "⚙️ Landing Gear Solver",
-    "📘 Textbook Problem C5–3",
-    "📐 Free-Body Diagram",
-    "📚 Theory & Equations",
+    "📘 Textbook C5-3",
+    "📐 Free Body Diagram",
+    "📚 Theory & Equations"
 ])
 
 
 # ============================================================
-# TAB 1 — MAIN CALCULATOR
+# TAB 1 — SOLVER
 # ============================================================
 
 with tab1:
 
-    st.header("Landing Gear Reaction Calculator")
+    st.header("Landing Gear Reaction Solver")
 
-    st.write(
-        "Calculate vertical support reactions using the "
-        "equilibrium equations for a rigid aircraft."
-    )
-
-    show_info(
-        "Model assumption",
-        "All support reactions are vertical. The aircraft is "
-        "treated as a rigid body in static equilibrium."
-    )
-
-    c1, c2 = st.columns(2)
-
-    with c1:
-
-        weight = st.number_input(
-            "Aircraft Weight W (N)",
-            min_value=0.01,
-            value=1000.0,
-            step=100.0,
-            key="main_w",
-        )
-
-        xg = st.number_input(
-            "Center of Gravity X (m)",
-            value=2.0,
-            step=0.5,
-            key="main_xg",
-        )
-
-    with c2:
-
-        count = st.selectbox(
-            "Number of Supports",
-            [3, 4],
-            index=0,
-            key="main_count",
-        )
-
-        yg = st.number_input(
-            "Center of Gravity Y (m)",
-            value=0.0,
-            step=0.5,
-            key="main_yg",
-        )
-
-    st.subheader("Support Coordinates")
-
-    defaults = [
-        (0.0, 0.0),
-        (4.0, -2.0),
-        (4.0, 2.0),
-        (6.0, 0.0),
-    ]
-
-    supports = []
-    cols = st.columns(count)
-
-    for i in range(count):
-
-        with cols[i]:
-
-            st.markdown(f"**Support {i+1}**")
-
-            sx = st.number_input(
-                f"X{i+1} (m)",
-                value=defaults[i][0],
-                step=0.5,
-                key=f"main_sx_{i}",
-            )
-
-            sy = st.number_input(
-                f"Y{i+1} (m)",
-                value=defaults[i][1],
-                step=0.5,
-                key=f"main_sy_{i}",
-            )
-
-            supports.append((sx, sy))
-
-    st.divider()
-    st.subheader("Live Equilibrium Analysis")
-
-    result = analyze_equilibrium(
-        weight, xg, yg, supports
+    st.info(
+        "This page uses the same aircraft data shown in "
+        "Global Aircraft Settings above. "
+        "Changing the shared data updates this calculation."
     )
 
     m1, m2, m3 = st.columns(3)
 
-    m1.metric("Unknown Reactions", result["unknowns"])
-    m2.metric("Matrix Rank", result["rank"])
-    m3.metric(
-        "Degree of Indeterminacy",
-        result["degree"],
+    m1.metric("Aircraft Weight", f"{W:,.2f} N")
+    m2.metric("Number of Supports", N)
+    m3.metric("Matrix Rank", result["rank"])
+
+    st.subheader("1. Support Coordinates")
+
+    df_supports = pd.DataFrame({
+        "Support": [
+            f"R{i+1}" for i in range(N)
+        ],
+        "X (m)": [
+            p[0] for p in supports
+        ],
+        "Y (m)": [
+            p[1] for p in supports
+        ]
+    })
+
+    st.dataframe(
+        df_supports,
+        use_container_width=True,
+        hide_index=True
     )
+
+    st.subheader("2. Equilibrium Equations")
+
+    st.markdown("**Equation 1: Vertical Force Equilibrium**")
+
+    st.latex(r"\sum F_z=0")
+
+    st.latex(
+        r"\boxed{\sum R_i-W=0}"
+    )
+
+    st.write(
+        "Meaning: The aircraft is not moving upward or downward. "
+        "Therefore, the total upward wheel reactions must equal "
+        "the aircraft weight."
+    )
+
+    st.markdown("**Equation 2: Moment Equilibrium About Y-axis**")
+
+    st.latex(
+        r"\sum x_iR_i=Wx_G"
+    )
+
+    st.write(
+        "Meaning: The aircraft must not rotate about the Y-axis. "
+        "The moments produced by the wheels must balance the "
+        "moment produced by the aircraft weight."
+    )
+
+    st.markdown("**Equation 3: Moment Equilibrium About X-axis**")
+
+    st.latex(
+        r"\sum y_iR_i=Wy_G"
+    )
+
+    st.write(
+        "Meaning: The aircraft must not rotate sideways. "
+        "The left and right wheel reactions must balance the "
+        "moment caused by the lateral position of the center "
+        "of gravity."
+    )
+
+    st.divider()
+
+    st.subheader("3. Matrix Method")
+
+    st.write(
+        "We organize all unknown reactions into a matrix. "
+        "This makes it easier to solve the equations together."
+    )
+
+    st.latex(
+        r"""
+        \begin{bmatrix}
+        1&1&\cdots&1\\
+        x_1&x_2&\cdots&x_n\\
+        y_1&y_2&\cdots&y_n
+        \end{bmatrix}
+        \begin{bmatrix}
+        R_1\\R_2\\\vdots\\R_n
+        \end{bmatrix}
+        =
+        \begin{bmatrix}
+        W\\Wx_G\\Wy_G
+        \end{bmatrix}
+        """
+    )
+
+    st.write("The numerical coefficient matrix is:")
+
+    st.dataframe(
+        pd.DataFrame(
+            result["A"],
+            index=["Vertical Force", "Moment Y", "Moment X"],
+            columns=[f"R{i+1}" for i in range(N)]
+        ),
+        use_container_width=True
+    )
+
+    st.divider()
+
+    st.subheader("4. Solution")
 
     if result["status"] == "unique":
 
         reactions = result["reactions"]
 
         st.success(
-            "The system has a unique equilibrium solution."
+            "A unique solution was found!"
         )
 
-        df = pd.DataFrame({
-            "Support": [
-                f"R{i+1}" for i in range(len(reactions))
+        reaction_df = pd.DataFrame({
+            "Reaction": [
+                f"R{i+1}" for i in range(N)
             ],
-            "X (m)": [p[0] for p in supports],
-            "Y (m)": [p[1] for p in supports],
-            "Reaction (N)": reactions,
+            "Magnitude (N)": reactions
         })
 
         st.dataframe(
-            df,
+            reaction_df,
             use_container_width=True,
-            hide_index=True,
+            hide_index=True
         )
+
+        for i, value in enumerate(reactions):
+
+            st.metric(
+                f"Reaction R{i+1}",
+                f"{value:,.3f} N"
+            )
 
         if np.any(reactions < -1e-7):
 
             st.warning(
-                "At least one calculated reaction is negative. "
-                "This may indicate that a support loses contact."
+                "A negative reaction was calculated. "
+                "This means the assumed support contact is not "
+                "physically valid under the simple wheel-contact "
+                "model. Check the CG position and support geometry."
             )
 
         calculated = result["A"] @ reactions
+
+        st.subheader("5. Equilibrium Verification")
+
+        st.write(
+            "We substitute the calculated reactions back into "
+            "the equilibrium equations to check the result."
+        )
+
+        st.latex(
+            r"\text{Residual}=A R-b"
+        )
+
         residual = calculated - result["rhs"]
 
-        st.subheader("Equilibrium Verification")
-
-        v1, v2, v3 = st.columns(3)
-
-        v1.metric("ΣR", f"{calculated[0]:.3f} N")
-        v2.metric("ΣxR", f"{calculated[1]:.3f} N·m")
-        v3.metric("ΣyR", f"{calculated[2]:.3f} N·m")
-
         st.code(
-            f"Force residual: {residual[0]:.8g}\n"
-            f"X-moment residual: {residual[1]:.8g}\n"
-            f"Y-moment residual: {residual[2]:.8g}"
+            f"Vertical force residual = {residual[0]:.8g}\n"
+            f"Moment Y residual = {residual[1]:.8g}\n"
+            f"Moment X residual = {residual[2]:.8g}"
         )
 
         if np.allclose(calculated, result["rhs"]):
-            st.success("Equilibrium verification successful.")
-        else:
-            st.error("Equilibrium verification failed.")
+            st.success(
+                "All three equilibrium equations are satisfied."
+            )
 
         st.download_button(
-            "⬇️ Download Reaction Results (CSV)",
-            data=csv_bytes(df),
+            "Download Reaction Results CSV",
+            data=reaction_df.to_csv(index=False).encode("utf-8-sig"),
             file_name="aircraft_reactions.csv",
-            mime="text/csv",
-            use_container_width=True,
+            mime="text/csv"
         )
 
     elif result["status"] == "indeterminate":
@@ -858,736 +812,574 @@ with tab1:
             "The system is statically indeterminate."
         )
 
-        st.latex(r"D_s=n-\operatorname{rank}(A)")
+        st.metric(
+            "Degree of Static Indeterminacy",
+            result["degree"]
+        )
 
         st.latex(
-            f"D_s={result['unknowns']}-{result['rank']}="
-            f"{result['degree']}"
+            r"D_s=n-\operatorname{rank}(A)"
+        )
+
+        st.latex(
+            f"D_s={N}-{result['rank']}={result['degree']}"
+        )
+
+        st.write(
+            "There are more unknown wheel reactions than "
+            "independent equilibrium equations. Therefore, "
+            "equilibrium alone cannot determine every reaction."
         )
 
         st.info(
-            "Equilibrium alone cannot determine every reaction. "
-            "Additional deformation compatibility and stiffness "
-            "information is required."
+            "Additional information about structural stiffness "
+            "and deformation compatibility is needed."
         )
 
     else:
 
         st.error(
-            "The system is inconsistent. Check the entered "
-            "loading and support geometry."
+            "The system is inconsistent. The entered CG position "
+            "and support arrangement cannot satisfy equilibrium."
         )
 
-    fig = plot_plan_view(
+    st.divider()
+
+    st.subheader("6. Aircraft Layout — Top View")
+
+    fig = plot_top_view(
         supports,
         xg,
         yg,
-        weight,
-        result["reactions"],
+        W,
+        result["reactions"]
     )
 
-    st.subheader("Support Layout — Top View")
     st.pyplot(fig)
     plt.close(fig)
 
-    st.caption(
-        "The solver and diagram update automatically whenever "
-        "you change the aircraft data or support coordinates."
-    )
-
 
 # ============================================================
-# TAB 2 — TEXTBOOK PROBLEM C5-3
+# TAB 2 — TEXTBOOK PROBLEM
 # ============================================================
 
 with tab2:
 
-    st.header("Textbook Problem C5–3")
+    st.header("Textbook Problem C5-3")
 
     st.markdown("""
-    **Question:**
+    **Why does the aircraft normally rest on three wheels
+    instead of adding a fourth wheel at the tail?**
 
-    Like all aircraft, this jet plane rests on three wheels.
-    Why not use an additional wheel at the tail for better
-    support? Can you think of any other reason for not
-    including this wheel?
-
-    If there was a fourth tail wheel, draw a free-body
-    diagram of the plane from a side (2D) view, and show
-    why one would not be able to determine all the wheel
-    reactions using the equations of equilibrium.
+    The question investigates the relationship between
+    the number of supports and the number of independent
+    equilibrium equations.
     """)
 
     st.divider()
 
-    st.subheader("1. Why does an aircraft normally use three wheels?")
+    st.subheader("1. Why not add another tail wheel?")
 
-    reasons = [
+    explanations = [
         (
-            "Additional weight",
-            "An extra wheel, strut, and attachment structure "
-            "increase aircraft mass."
+            "Additional Weight",
+            "An extra wheel and its supporting structure "
+            "increase the aircraft's total weight."
         ),
         (
-            "Aerodynamic drag",
-            "An additional exposed component can increase "
+            "Aerodynamic Drag",
+            "Additional external components can increase "
             "air resistance."
         ),
         (
-            "Cost and maintenance",
-            "More components increase manufacturing, inspection, "
-            "and maintenance costs."
+            "Cost",
+            "More wheels and mechanical components increase "
+            "manufacturing and maintenance costs."
         ),
         (
-            "Mechanical complexity",
-            "An additional landing gear assembly requires extra "
-            "structural and mechanical provisions."
+            "Mechanical Complexity",
+            "An additional landing gear assembly requires "
+            "more components and structural connections."
         ),
         (
-            "Retraction and storage",
-            "An extra wheel may require additional space and "
-            "a more complex retraction system."
+            "Retraction Space",
+            "An extra wheel may require additional space "
+            "inside the aircraft."
         ),
         (
-            "Load distribution",
-            "The extra support changes how the aircraft load "
-            "is shared between the wheels."
-        ),
+            "Load Distribution",
+            "The additional support changes the way the "
+            "aircraft load is distributed."
+        )
     ]
 
-    for heading, explanation in reasons:
-        show_info(heading, explanation)
+    for title, explanation in explanations:
+
+        st.markdown(
+            f"""
+            <div class="info-card">
+            <b>{title}</b><br>
+            {explanation}
+            </div>
+            """,
+            unsafe_allow_html=True
+        )
 
     st.divider()
 
-    st.subheader("2. Select the landing gear configuration")
+    st.subheader("2. Compare Three and Four Supports")
 
-    support_count = st.radio(
-        "Number of Supports",
-        [3, 4],
-        horizontal=True,
-        format_func=lambda x: (
-            "3 Supports — Original Aircraft"
-            if x == 3
-            else "4 Supports — With Tail Wheel"
-        ),
-        key="c5_support_count",
+    st.write(
+        "Use the global settings above to switch between "
+        "the two configurations."
     )
 
-    st.divider()
-
-    st.subheader("3. Set the aircraft geometry")
-
-    left, right = st.columns(2)
-
-    with left:
-
-        W = st.number_input(
-            "Aircraft Weight W (N)",
-            min_value=0.01,
-            value=10000.0,
-            step=500.0,
-            key="c5_W",
-        )
-
-        a = st.number_input(
-            "Nose-to-main gear distance a (m)",
-            min_value=0.01,
-            value=4.0,
-            step=0.5,
-            key="c5_a",
-        )
-
-    with right:
-
-        b = st.number_input(
-            "Nose-to-tail wheel distance b (m)",
-            min_value=0.02,
-            value=8.0,
-            step=0.5,
-            key="c5_b",
-        )
-
-        xg_c5 = st.number_input(
-            "Nose-to-CG distance xG (m)",
-            min_value=0.0,
-            value=3.0,
-            step=0.5,
-            key="c5_xg",
-        )
-
-    valid_geometry = (
-        b > a and xg_c5 <= b
-    )
-
-    if not valid_geometry:
-
-        st.error(
-            "Check geometry: b must be greater than a, "
-            "and xG must not exceed b."
-        )
-
-    else:
+    if N == 3:
 
         st.success(
-            f"Displaying the {support_count}-support configuration."
+            "Current configuration: THREE SUPPORTS."
         )
 
-        fig = plot_side_fbd(
-            W, a, b, xg_c5, support_count
+        st.write(
+            "In the full three-dimensional vertical-reaction "
+            "model, three non-collinear supports can provide "
+            "three independent equations for three reactions."
         )
 
-        st.pyplot(fig)
+    else:
 
-        png_data = figure_png(fig)
-
-        st.download_button(
-            f"⬇️ Download {support_count}-Support FBD",
-            data=png_data,
-            file_name=f"aircraft_{support_count}_support_fbd.png",
-            mime="image/png",
-            use_container_width=True,
+        st.warning(
+            "Current configuration: FOUR SUPPORTS."
         )
 
-    st.caption(
-        "The two main wheels are separated slightly in the "
-        "illustration so both can be seen. They have the same "
-        "longitudinal coordinate in the side-view model."
-    )
+        st.write(
+            "Four individual vertical reactions are unknown, "
+            "but the full 3D vertical-reaction model provides "
+            "only three independent equilibrium equations."
+        )
 
     st.divider()
 
-    st.subheader("4. Reaction forces")
-
-    if support_count == 3:
-
-        st.latex(
-            r"R_N,\quad R_{M1},\quad R_{M2}"
-        )
-
-        st.markdown("""
-        - **R_N:** Nose wheel reaction.
-        - **R_M1:** First main wheel reaction.
-        - **R_M2:** Second main wheel reaction.
-        """)
-
-    else:
-
-        st.latex(
-            r"R_N,\quad R_{M1},\quad R_{M2},\quad R_T"
-        )
-
-        st.markdown("""
-        - **R_N:** Nose wheel reaction.
-        - **R_M1:** First main wheel reaction.
-        - **R_M2:** Second main wheel reaction.
-        - **R_T:** Additional tail wheel reaction.
-        """)
-
-    st.info(
-        "The reaction arrows represent unknown upward support "
-        "forces. Their individual magnitudes are not calculated "
-        "in this side-view model."
-    )
-
-    st.divider()
-
-    st.subheader("5. Equations of equilibrium")
-
-    st.write("Vertical force equilibrium:")
-
-    st.latex(r"\sum F_y=0")
-
-    if support_count == 3:
-
-        st.latex(
-            r"R_N+R_{M1}+R_{M2}-W=0"
-        )
-
-    else:
-
-        st.latex(
-            r"R_N+R_{M1}+R_{M2}+R_T-W=0"
-        )
-
-    st.write("Moment equilibrium about the nose wheel:")
-
-    st.latex(r"\sum M_N=0")
-
-    if support_count == 3:
-
-        st.latex(
-            r"aR_{M1}+aR_{M2}-x_GW=0"
-        )
-
-    else:
-
-        st.latex(
-            r"aR_{M1}+aR_{M2}+bR_T-x_GW=0"
-        )
-
-    st.write("Horizontal force equilibrium:")
-
-    st.latex(r"\sum F_x=0")
+    st.subheader("3. Side View: Two-Dimensional Analysis")
 
     st.write(
-        "There are no horizontal applied forces or horizontal "
-        "reaction unknowns in this vertical-load model. "
-        "Therefore, ΣFx = 0 does not provide an additional "
-        "independent equation for the vertical reactions."
-    )
-
-    st.divider()
-
-    st.subheader("6. Matrix representation")
-
-    if support_count == 3:
-
-        st.latex(r"""
-        \begin{bmatrix}
-        1&1&1\\
-        0&a&a
-        \end{bmatrix}
-        \begin{bmatrix}
-        R_N\\R_{M1}\\R_{M2}
-        \end{bmatrix}
-        =
-        \begin{bmatrix}
-        W\\x_GW
-        \end{bmatrix}
-        """)
-
-        unknowns = 3
-        equations = 2
-
-    else:
-
-        st.latex(r"""
-        \begin{bmatrix}
-        1&1&1&1\\
-        0&a&a&b
-        \end{bmatrix}
-        \begin{bmatrix}
-        R_N\\R_{M1}\\R_{M2}\\R_T
-        \end{bmatrix}
-        =
-        \begin{bmatrix}
-        W\\x_GW
-        \end{bmatrix}
-        """)
-
-        unknowns = 4
-        equations = 2
-
-    st.write(
-        "The coefficient matrix has two independent rows "
-        "for the non-degenerate geometry considered here."
-    )
-
-    st.divider()
-
-    st.subheader("7. Degree of static indeterminacy")
-
-    k1, k2, k3 = st.columns(3)
-
-    k1.metric("Unknown reactions", unknowns)
-    k2.metric("Independent equations", equations)
-    k3.metric(
-        "Degree of indeterminacy",
-        unknowns - equations,
-    )
-
-    degree = unknowns - equations
-
-    st.warning(
-        "STATICALLY INDETERMINATE"
+        "In a side view, the two main wheels have the same "
+        "longitudinal position. Their separate reactions "
+        "cannot be distinguished using the side-view equations."
     )
 
     st.latex(
-        f"D_s={unknowns}-{equations}={degree}"
+        r"\sum F_y=0"
     )
-
-    if support_count == 3:
-
-        st.write(
-            "In the idealized side-view model, there are three "
-            "individual vertical reaction unknowns and only two "
-            "independent equilibrium equations. Therefore, the "
-            "individual reactions cannot all be determined from "
-            "side-view equilibrium alone."
-        )
-
-    else:
-
-        st.write(
-            "There are four individual vertical wheel reactions "
-            "but only two independent equilibrium equations. "
-            "Therefore, equilibrium alone cannot determine all "
-            "four reactions. The degree of static indeterminacy "
-            "is two in this side-view model."
-        )
-
-    st.divider()
-
-    st.subheader("8. If the two main-wheel reactions are combined")
 
     st.latex(
-        r"R_M=R_{M1}+R_{M2}"
+        r"R_N+R_{M1}+R_{M2}+R_T-W=0"
     )
 
-    if support_count == 3:
+    st.latex(
+        r"\sum M_N=0"
+    )
 
-        st.latex(
-            r"R_N+R_M=W"
-        )
+    st.latex(
+        r"a(R_{M1}+R_{M2})+bR_T-x_GW=0"
+    )
 
-        st.latex(
-            r"aR_M=x_GW"
-        )
+    if N == 3:
 
-        st.write(
-            "The grouped model has two unknown resultants and "
-            "two independent equations. The total main-gear "
-            "reaction can be determined, but its division "
-            "between the two main wheels is not obtained "
-            "from the side view."
+        st.info(
+            "For three individual wheels, the side-view model "
+            "has three unknown reactions and two independent "
+            "equations. It cannot separate the two main-wheel "
+            "reactions. The full 3D model can use the lateral "
+            "moment equation to determine them."
         )
 
     else:
 
-        st.latex(
-            r"R_N+R_M+R_T=W"
+        st.warning(
+            "For four individual wheels, the side-view model "
+            "has four unknown reactions and two independent "
+            "equations. The degree of indeterminacy is two."
         )
 
         st.latex(
-            r"aR_M+bR_T=x_GW"
-        )
-
-        st.write(
-            "The grouped model has three unknown resultants "
-            "and two independent equations. Its degree of "
-            "indeterminacy is one. It still does not reveal "
-            "how the main reaction is divided between the "
-            "two main wheels."
+            r"D_s=4-2=2"
         )
 
     st.divider()
 
-    st.subheader("9. Additional information required")
+    st.subheader("4. Why is the system indeterminate?")
 
     st.write(
-        "To determine all individual wheel reactions, equilibrium "
-        "equations must be supplemented by structural information "
-        "such as deformation compatibility, landing-gear stiffness, "
-        "material properties, and support displacement relationships."
+        "Imagine that we have four unknown numbers, but only "
+        "two independent equations. There is not enough "
+        "information to calculate all four numbers uniquely."
+    )
+
+    st.write(
+        "This is exactly what happens when we add a fourth "
+        "wheel in the side-view model."
+    )
+
+    st.latex(
+        r"\text{Unknowns}=4"
+    )
+
+    st.latex(
+        r"\text{Independent equations}=2"
+    )
+
+    st.latex(
+        r"D_s=4-2=2"
     )
 
     st.divider()
 
-    st.subheader("10. Final conclusion")
+    st.subheader("5. What additional information is required?")
 
-    if support_count == 3:
+    st.write("""
+    We need information about:
 
-        conclusion = (
-            "The original aircraft has three wheels. In the "
-            "idealized side-view model, three individual vertical "
-            "reactions are unknown but only two independent "
-            "equilibrium equations are available. Thus, the "
-            "individual reactions cannot all be determined from "
-            "the side view alone. In a full three-dimensional "
-            "model, three non-collinear vertical supports can "
-            "be determined using three independent vertical-load "
-            "equilibrium equations."
-        )
+    - Landing gear stiffness.
+    - Structural deformation.
+    - Compatibility of displacements.
+    - Material properties.
+    - How the load is distributed between the supports.
 
-    else:
+    These additional relationships help determine the
+    individual reactions.
+    """)
 
-        conclusion = (
-            "Adding a fourth tail wheel introduces another "
-            "unknown support reaction. In the side-view model, "
-            "four individual vertical reactions are unknown, "
-            "but only two independent equilibrium equations "
-            "are available. The system is therefore statically "
-            "indeterminate to the second degree. Additional "
-            "compatibility and stiffness information is required."
-        )
+    st.divider()
 
-    show_info("Conclusion", conclusion)
+    st.subheader("6. Final Answer")
+
+    st.success("""
+    Adding a fourth tail wheel increases the number of
+    unknown support reactions. In the 2D side-view model,
+    four individual vertical reactions must be determined
+    using only two independent equilibrium equations.
+
+    Therefore, the system is statically indeterminate
+    to the second degree. Additional compatibility and
+    stiffness information is necessary.
+
+    An extra wheel also increases weight, cost, mechanical
+    complexity, and potentially aerodynamic drag.
+    """)
 
 
 # ============================================================
-# TAB 3 — DEDICATED FBD
+# TAB 3 — FREE BODY DIAGRAM
 # ============================================================
 
 with tab3:
 
-    st.header("Free-Body Diagram — Side View")
+    st.header("Interactive Free Body Diagram")
 
-    st.write(
-        "Select the landing gear configuration to display "
-        "the corresponding aircraft free-body diagram."
+    st.info(
+        "This diagram uses the same global aircraft settings "
+        "as the Landing Gear Solver and Textbook Problem tabs."
     )
 
-    fbd_count = st.radio(
-        "Select Support Configuration",
-        [3, 4],
-        horizontal=True,
-        format_func=lambda x: (
-            "3 Supports"
-            if x == 3
-            else "4 Supports"
-        ),
-        key="dedicated_fbd_count",
-    )
+    st.subheader("Current Aircraft Configuration")
+
+    c1, c2, c3 = st.columns(3)
+
+    c1.metric("Weight", f"{W:,.2f} N")
+    c2.metric("Supports", N)
+    c3.metric("CG Position", f"{xg:.2f} m")
 
     st.divider()
 
-    Wd = st.number_input(
-        "Aircraft weight W (N)",
-        min_value=0.01,
-        value=10000.0,
-        step=500.0,
-        key="fbd_W",
+    st.subheader("Side View — 2D")
+
+    fig = plot_side_fbd(
+        W, a, b, xg, N
     )
 
-    d1, d2 = st.columns(2)
+    st.pyplot(fig)
 
-    with d1:
+    buffer = io.BytesIO()
 
-        ad = st.number_input(
-            "Nose-to-main distance a (m)",
-            min_value=0.01,
-            value=4.0,
-            step=0.5,
-            key="fbd_a",
-        )
-
-    with d2:
-
-        bd = st.number_input(
-            "Nose-to-tail distance b (m)",
-            min_value=0.02,
-            value=8.0,
-            step=0.5,
-            key="fbd_b",
-        )
-
-    xgd = st.number_input(
-        "Nose-to-CG distance xG (m)",
-        min_value=0.0,
-        value=3.0,
-        step=0.5,
-        key="fbd_xg",
+    fig.savefig(
+        buffer,
+        format="png",
+        dpi=220,
+        bbox_inches="tight"
     )
 
-    if bd <= ad or xgd > bd:
+    buffer.seek(0)
 
-        st.error(
-            "Invalid geometry: require b > a and xG ≤ b."
-        )
+    st.download_button(
+        "Download Side View PNG",
+        data=buffer.getvalue(),
+        file_name=f"aircraft_{N}_supports_side_view.png",
+        mime="image/png"
+    )
 
-    else:
+    plt.close(fig)
 
-        fbd = plot_side_fbd(
-            Wd, ad, bd, xgd, fbd_count
-        )
+    st.divider()
 
-        st.pyplot(fbd)
+    st.subheader("Top View — 3D Support Layout")
 
-        png_data = figure_png(fbd)
+    fig2 = plot_top_view(
+        supports,
+        xg,
+        yg,
+        W,
+        result["reactions"]
+    )
 
-        st.download_button(
-            "⬇️ Download FBD as PNG",
-            data=png_data,
-            file_name=f"aircraft_{fbd_count}_support_fbd.png",
-            mime="image/png",
-            use_container_width=True,
-        )
+    st.pyplot(fig2)
+    plt.close(fig2)
 
     st.divider()
 
     st.subheader("Force Legend")
 
-    legend = pd.DataFrame({
-        "Symbol": [
-            "W",
-            "R_N",
-            "R_M1",
-            "R_M2",
-            "R_T",
-        ],
-        "Meaning": [
-            "Aircraft weight",
-            "Nose wheel reaction",
-            "First main wheel reaction",
-            "Second main wheel reaction",
-            "Additional tail wheel reaction",
-        ],
-        "Direction": [
-            "Downward",
-            "Upward",
-            "Upward",
-            "Upward",
-            "Upward",
-        ],
-    })
+    force_data = [
+        ["W", "Aircraft weight", "Downward"],
+        ["R_N", "Nose wheel reaction", "Upward"],
+        ["R_M1", "First main wheel reaction", "Upward"],
+        ["R_M2", "Second main wheel reaction", "Upward"]
+    ]
 
-    if fbd_count == 3:
-        legend = legend[legend["Symbol"] != "R_T"]
+    if N == 4:
+        force_data.append(
+            ["R_T", "Tail wheel reaction", "Upward"]
+        )
 
     st.dataframe(
-        legend,
+        pd.DataFrame(
+            force_data,
+            columns=["Symbol", "Meaning", "Direction"]
+        ),
         use_container_width=True,
-        hide_index=True,
+        hide_index=True
     )
 
-    st.info(
-        "The reaction arrows are symbolic unknowns. Their "
-        "individual magnitudes cannot be obtained from the "
-        "side-view equilibrium equations alone."
+    st.caption(
+        "The green arrows represent unknown support reactions. "
+        "Their numerical magnitudes are only shown when the "
+        "equilibrium model has a unique solution."
     )
 
 
 # ============================================================
-# TAB 4 — THEORY
+# TAB 4 — THEORY AND BEGINNER EXPLANATIONS
 # ============================================================
 
 with tab4:
 
-    st.header("Theory & Engineering Equations")
+    st.header("Statics Theory — Explained From Zero")
 
-    st.subheader("1. Static Equilibrium")
+    st.subheader("1. What is a Free Body Diagram?")
 
-    st.write(
-        "A rigid body is in static equilibrium when the "
-        "resultant force and resultant moment acting on it are zero."
-    )
+    st.write("""
+    A Free Body Diagram (FBD) is a drawing in which we
+    isolate an object and show all external forces acting
+    on it.
 
-    st.latex(r"\sum \vec{F}=0")
-    st.latex(r"\sum \vec{M}=0")
+    For our aircraft:
 
-    st.divider()
-
-    st.subheader("2. Two-Dimensional Equilibrium")
-
-    st.write(
-        "For a planar rigid body, the three equilibrium equations are:"
-    )
-
-    st.latex(r"\sum F_x=0")
-    st.latex(r"\sum F_y=0")
-    st.latex(r"\sum M=0")
-
-    st.divider()
-
-    st.subheader("3. Three-Dimensional Vertical Reaction Model")
-
-    st.write(
-        "For vertical reactions at support coordinates (x, y), "
-        "the independent equilibrium equations are:"
-    )
-
-    st.latex(r"\sum R_i=W")
-
-    st.latex(r"\sum x_iR_i=Wx_G")
-
-    st.latex(r"\sum y_iR_i=Wy_G")
-
-    st.latex(r"""
-    \begin{bmatrix}
-    1&1&\cdots&1\\
-    x_1&x_2&\cdots&x_n\\
-    y_1&y_2&\cdots&y_n
-    \end{bmatrix}
-    \begin{bmatrix}
-    R_1\\R_2\\\vdots\\R_n
-    \end{bmatrix}
-    =
-    \begin{bmatrix}
-    W\\Wx_G\\Wy_G
-    \end{bmatrix}
+    - Weight acts downward.
+    - Each wheel produces an upward support reaction.
+    - Each reaction represents the force exerted by the ground
+      on the aircraft.
     """)
 
-    st.divider()
+    st.subheader("2. What is Equilibrium?")
 
-    st.subheader("4. Static Determinacy")
+    st.write("""
+    Equilibrium means that the aircraft is not accelerating
+    and is not rotating.
 
-    st.write(
-        "For the implemented matrix model, a unique solution "
-        "requires the system to be consistent and the matrix "
-        "rank to equal the number of unknown reactions."
+    Therefore, two conditions must be satisfied:
+    """)
+
+    st.latex(
+        r"\sum \vec{F}=0"
     )
+
+    st.latex(
+        r"\sum \vec{M}=0"
+    )
+
+    st.subheader("3. What is a Reaction Force?")
+
+    st.write("""
+    When the aircraft rests on the ground, the ground pushes
+    upward against each wheel.
+
+    We call this force a support reaction.
+
+    We use the symbol R because its magnitude is initially
+    unknown and must be calculated.
+    """)
+
+    st.subheader("4. The Three Equilibrium Equations")
+
+    with st.expander("Equation 1 — Vertical Force"):
+
+        st.latex(
+            r"\sum F_z=0"
+        )
+
+        st.latex(
+            r"\sum R_i=W"
+        )
+
+        st.write("""
+        Think about a plane standing on the ground.
+
+        Its weight pushes downward.
+
+        The wheels push upward.
+
+        If the total upward force is not equal to the weight,
+        the aircraft would accelerate vertically.
+
+        Therefore, all upward reactions together must equal W.
+        """)
+
+    with st.expander("Equation 2 — Moment About Y"):
+
+        st.latex(
+            r"\sum x_iR_i=Wx_G"
+        )
+
+        st.write("""
+        A force can cause rotation.
+
+        The further a force acts from a reference axis,
+        the larger its moment.
+
+        The wheel reactions must balance the moment caused
+        by the aircraft weight.
+
+        Here, x represents the horizontal distance from
+        the nose reference point.
+        """)
+
+    with st.expander("Equation 3 — Moment About X"):
+
+        st.latex(
+            r"\sum y_iR_i=Wy_G"
+        )
+
+        st.write("""
+        This equation checks the side-to-side balance.
+
+        If the center of gravity moves toward the right,
+        the right-side support reactions must adjust.
+
+        The equation ensures that the aircraft does not
+        rotate sideways.
+        """)
+
+    st.subheader("5. What is Static Determinacy?")
+
+    st.write("""
+    Static determinacy tells us whether the equilibrium
+    equations provide enough information to calculate
+    every unknown reaction.
+    """)
 
     st.latex(
         r"D_s=n-\operatorname{rank}(A)"
     )
 
-    st.write(
-        "If the degree is positive, equilibrium alone is "
-        "insufficient. Compatibility and stiffness information "
-        "may be required."
-    )
+    st.write("""
+    Where:
+
+    - n = Number of unknown reactions.
+    - rank(A) = Number of independent equations represented
+      by the coefficient matrix.
+    """)
+
+    st.subheader("6. Determinate vs. Indeterminate")
+
+    st.markdown("""
+    **Statically Determinate**
+
+    The equations are sufficient to calculate all unknown
+    reactions uniquely.
+
+    **Statically Indeterminate**
+
+    The equations are not sufficient. We need additional
+    information about deformation and stiffness.
+    """)
+
+    st.subheader("7. Why does the analysis depend on 2D or 3D?")
+
+    st.write("""
+    This is one of the most important ideas in the project.
+
+    In the 3D vertical-support model, we can use three
+    independent equations:
+
+    1. Vertical force equilibrium.
+    2. Moment equilibrium about X.
+    3. Moment equilibrium about Y.
+
+    In the 2D side-view model, the horizontal force equation
+    does not provide another independent equation for the
+    vertical wheel reactions.
+
+    Therefore, the side-view model has only two useful
+    independent equations for these unknown reactions.
+    """)
+
+    st.subheader("8. Current Model Summary")
+
+    st.write(f"""
+    Current number of supports: **{N}**
+
+    Current aircraft weight: **{W:,.2f} N**
+
+    Current CG position: **{xg:.2f} m**
+
+    Current support spacing: **{a:.2f} m**
+
+    Current tail position: **{b:.2f} m**
+
+    Current matrix rank: **{result['rank']}**
+
+    Current degree of indeterminacy: **{result['degree']}**
+    """)
 
     st.divider()
 
-    st.subheader("5. Determinate vs. Indeterminate")
+    st.subheader("9. Engineering Assumptions")
 
-    comparison = pd.DataFrame({
-        "Statically determinate": [
-            "Unique reactions can be found",
-            "Equilibrium equations are sufficient",
-            "No extra compatibility equations are needed",
-        ],
-        "Statically indeterminate": [
-            "Reactions cannot all be found from equilibrium alone",
-            "Equilibrium equations are insufficient",
-            "Compatibility and stiffness information is required",
-        ],
-    })
+    st.info("""
+    This application assumes:
 
-    st.dataframe(
-        comparison,
-        use_container_width=True,
-        hide_index=True,
-    )
+    - The aircraft is a rigid body.
+    - The aircraft is in static equilibrium.
+    - All wheel reactions are vertical.
+    - The ground is level.
+    - The aircraft weight acts at the center of gravity.
+    - The wheels remain in contact with the ground.
 
-    st.divider()
-
-    st.subheader("6. Engineering Applications")
-
-    st.write(
-        "Static determinacy is important in aircraft landing gear, "
-        "bridges, structural frames, machine supports, foundations, "
-        "and mechanical load-distribution systems."
-    )
-
-    st.divider()
-
-    st.subheader("7. Important Difference Between the Two Models")
-
-    show_info(
-        "Plan-view solver",
-        "Uses three independent vertical-reaction equilibrium "
-        "equations: total vertical force and two moment equations. "
-        "Three non-collinear supports can produce a unique solution."
-    )
-
-    show_info(
-        "C5–3 side-view model",
-        "Uses two independent equations for vertical reactions: "
-        "vertical force equilibrium and moment equilibrium. "
-        "Three or four individual wheel reactions in the side-view "
-        "model cannot all be determined from these two equations."
-    )
+    These assumptions define the mathematical model.
+    A real landing gear system may require more advanced
+    structural and dynamic analysis.
+    """)
 
 
 # ============================================================
-# FOOTER
+# 10. FOOTER
 # ============================================================
 
 st.markdown("""
-<div class="footer">
-    <b>Aircraft Landing Gear Solver</b><br>
-    Engineering Statics Project | Mechanical Engineering
+<hr>
+<div style="text-align:center; color:#64748B; padding:15px;">
+<b>Aircraft Landing Gear Solver</b><br>
+Engineering Statics | Mechanical Engineering<br>
+Textbook Problem C5-3
 </div>
 """, unsafe_allow_html=True)
